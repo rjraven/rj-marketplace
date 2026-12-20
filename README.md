@@ -3,7 +3,7 @@
 A **Facebook Marketplace-style** app for buying and selling around Cebu. Post a listing with a photo, browse the grid, filter by category, search by keyword, open a listing, and message the seller. Built for **SUpost Test 3**.
 
 <!-- LIVE-LINK -->
-**Live demo:** (link added by 5-publish.bat)
+**Live demo:** https://rj-marketplace-chi.vercel.app
 <!-- /LIVE-LINK -->
 
 No login needed. Everything below works on the live site.
