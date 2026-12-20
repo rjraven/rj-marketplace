@@ -1,15 +1,21 @@
-// Used by 5-publish.bat (and 3-email.bat). Copies settings from .env.local to Vercel (production):
-//   always:        NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY  (public)
-//   if you set it: RESEND_API_KEY, EMAIL_TEST_INBOX                         (server-only, never NEXT_PUBLIC_)
+// Used by 5-publish.bat, 3-email.bat and 7-stripe.bat. Copies settings from .env.local to Vercel (production):
+//   always:        NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY            (public)
+//   if you set it: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY (pk_test_)                     (public)
+//                  RESEND_API_KEY, EMAIL_TEST_INBOX, STRIPE_SECRET_KEY,
+//                  STRIPE_WEBHOOK_SECRET, SUPABASE_SERVICE_ROLE_KEY                  (server-only, hidden, never NEXT_PUBLIC_)
 // "vercel link" can rewrite .env.local, so 5-publish.bat makes .env.backup.local first;
 // this script puts the lines back and then deletes that backup. Values are never printed.
-//   node scripts/vercel-env.mjs [--only-email]
+//   node scripts/vercel-env.mjs [--only-email | --only-stripe]
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const PUBLIC = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"];
-const SERVER = ["RESEND_API_KEY", "EMAIL_TEST_INBOX"];
+const PUBLIC_OPTIONAL = ["NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"];
+const EMAIL = ["RESEND_API_KEY", "EMAIL_TEST_INBOX"];
+const STRIPE = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "SUPABASE_SERVICE_ROLE_KEY"];
+const SERVER = [...EMAIL, ...STRIPE];
 const ONLY_EMAIL = process.argv.includes("--only-email");
+const ONLY_STRIPE = process.argv.includes("--only-stripe");
 const isWin = process.platform === "win32";
 
 function readEnv(file) {
@@ -24,10 +30,16 @@ function readEnv(file) {
 
 const local = readEnv(".env.local");
 const backup = readEnv(".env.backup.local");
-const ALL = [...PUBLIC, ...SERVER];
+const ALL = [...PUBLIC, ...PUBLIC_OPTIONAL, ...SERVER];
 const values = Object.fromEntries(ALL.map((n) => [n, local[n] || backup[n] || ""]));
 
-if (!ONLY_EMAIL) {
+// Test mode only: never send a live Stripe key anywhere.
+if (/^(sk|rk)_live_/.test(values.STRIPE_SECRET_KEY) || /^pk_live_/.test(values.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY)) {
+  console.error("\n[X] STOP: .env.local has a LIVE Stripe key. This project is test mode only. Run 7-stripe.bat again with test keys.");
+  process.exit(1);
+}
+
+if (!ONLY_EMAIL && !ONLY_STRIPE) {
   const missing = PUBLIC.filter((n) => !values[n]);
   if (missing.length) {
     console.error(`\n[X] ${missing.join(" and ")} not found in .env.local. Run 2-supabase.bat first.`);
@@ -71,11 +83,25 @@ function setVar(name, value, sensitive) {
   console.log(`      OK - ${name} added to Vercel (production${sensitive ? ", hidden" : ""}).`);
 }
 
-if (!ONLY_EMAIL) for (const name of PUBLIC) setVar(name, values[name], false);
+if (!ONLY_EMAIL && !ONLY_STRIPE) for (const name of PUBLIC) setVar(name, values[name], false);
 
-if (values.RESEND_API_KEY) {
-  setVar("RESEND_API_KEY", values.RESEND_API_KEY, true);
-  if (values.EMAIL_TEST_INBOX) setVar("EMAIL_TEST_INBOX", values.EMAIL_TEST_INBOX, true);
-} else if (!ONLY_EMAIL) {
-  console.log("      (No RESEND_API_KEY in .env.local - email is optional. Run 3-email.bat to add it.)");
+if (!ONLY_STRIPE) {
+  if (values.RESEND_API_KEY) {
+    setVar("RESEND_API_KEY", values.RESEND_API_KEY, true);
+    if (values.EMAIL_TEST_INBOX) setVar("EMAIL_TEST_INBOX", values.EMAIL_TEST_INBOX, true);
+  } else if (!ONLY_EMAIL) {
+    console.log("      (No RESEND_API_KEY in .env.local - email is optional. Run 3-email.bat to add it.)");
+  }
+}
+
+if (!ONLY_EMAIL) {
+  if (values.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) setVar("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", values.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, false);
+  for (const name of STRIPE) if (values[name]) setVar(name, values[name], true);
+  if (ONLY_STRIPE) {
+    const missing = STRIPE.filter((n) => !values[n]);
+    if (missing.length) {
+      console.error(`\n[X] ${missing.join(", ")} missing in .env.local. Run 7-stripe.bat again.`);
+      process.exit(1);
+    }
+  }
 }

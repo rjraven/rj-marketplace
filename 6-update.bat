@@ -28,6 +28,9 @@ echo [2/4] Building...
 call npm run build
 if errorlevel 1 goto fail_build
 echo       OK - build passed.
+echo       Checking that no secret key is in the browser files...
+call node scripts\bundle-scan.mjs
+if errorlevel 1 goto fail_bundle
 echo.
 
 echo [3/4] Saving your change to GitHub...
@@ -80,6 +83,10 @@ goto stop
 :fail_build
 echo.
 echo [X] The build failed, so nothing was uploaded. Read the error above.
+goto stop
+:fail_bundle
+echo.
+echo [X] STOPPED: a secret key was found in the browser files, so I nothing was uploaded.
 goto stop
 :fail_secrets
 echo.

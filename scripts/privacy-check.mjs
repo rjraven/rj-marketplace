@@ -103,6 +103,41 @@ check("Public can NOT delete listings", denied(del), denied(del) ? `refused: HTT
 const delMsg = await call("DELETE", "messages?listing_id=not.is.null");
 check("Public can NOT delete messages", denied(delMsg), denied(delMsg) ? `refused: HTTP ${delMsg.status}` : `HTTP ${delMsg.status}`);
 
+// ---- Stripe payments (only after the payments migration is pushed) ----
+const sellers = await call("GET", "sellers?select=*&limit=5");
+const tableMissing = (r) => r.status === 404 || r.json?.code === "42P01" || r.json?.code === "PGRST205";
+if (!tableMissing(sellers)) {
+  check(
+    "Public can NOT read sellers (emails + Stripe account ids)",
+    denied(sellers),
+    denied(sellers) ? `refused: HTTP ${sellers.status} ${sellers.json?.message ?? ""}`.trim() : `HTTP ${sellers.status} - DATA WAS RETURNED`,
+  );
+  const orders = await call("GET", "orders?select=*&limit=5");
+  check(
+    "Public can NOT read orders (buyer emails, amounts)",
+    denied(orders),
+    denied(orders) ? `refused: HTTP ${orders.status} ${orders.json?.message ?? ""}`.trim() : `HTTP ${orders.status} - DATA WAS RETURNED`,
+  );
+  const addSeller = await call("POST", "sellers", { email: "privacy-test@example.com", stripe_account_id: "acct_privacytest" });
+  check("Public can NOT add or change sellers", denied(addSeller), denied(addSeller) ? `refused: HTTP ${addSeller.status}` : `HTTP ${addSeller.status} - WAS ACCEPTED`);
+  const addOrder = await call("POST", "orders", { stripe_session_id: "cs_privacytest", stripe_account_id: "acct_x", amount_total: 1, currency: "php" });
+  check("Public can NOT add orders", denied(addOrder), denied(addOrder) ? `refused: HTTP ${addOrder.status}` : `HTTP ${addOrder.status} - WAS ACCEPTED`);
+  const markSold = await call("PATCH", `listings?id=eq.${SAMPLE_ID}`, { status: "sold" });
+  check("Public can NOT mark a listing sold", denied(markSold), denied(markSold) ? `refused: HTTP ${markSold.status}` : `HTTP ${markSold.status}`);
+  const fakeOrder = await call("POST", "rpc/record_paid_order", {
+    p_stripe_session_id: "cs_privacytest", p_listing_id: SAMPLE_ID, p_stripe_account_id: "acct_x",
+    p_amount_total: 1, p_application_fee: 0, p_currency: "php", p_buyer_email: "x@example.com",
+  });
+  check("Public can NOT record a fake paid order", denied(fakeOrder) || fakeOrder.status === 404, `refused: HTTP ${fakeOrder.status}`);
+  const can = await call("POST", "rpc/listing_purchasable", { listing_ids: [SAMPLE_ID] });
+  const keys = Array.isArray(can.json) && can.json[0] ? Object.keys(can.json[0]).sort().join(",") : "";
+  check(
+    "\"Can buy?\" answer shows only listing_id + true/false",
+    can.status === 200 && keys === "listing_id,purchasable",
+    can.status === 200 ? `columns: ${keys}` : `HTTP ${can.status}`,
+  );
+}
+
 const lines = [
   "RJ's Marketplace - privacy & security check (public anon key, like any visitor)",
   `Project: ${url}`,

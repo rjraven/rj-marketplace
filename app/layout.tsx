@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
+import { TestModeBanner } from "@/components/test-mode-banner";
 import { TopBar } from "@/components/top-bar";
 import "./globals.css";
 
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<div className="h-14 border-b bg-white" />}>
           <TopBar />
         </Suspense>
+        <TestModeBanner />
         <div className="flex flex-1 flex-col">{children}</div>
         <SiteFooter />
       </body>

@@ -42,6 +42,9 @@ echo [2/7] Building the site (npm run build)...
 call npm run build
 if errorlevel 1 goto fail_build
 echo       OK - build passed.
+echo       Checking that no secret key is in the browser files...
+call node scripts\bundle-scan.mjs
+if errorlevel 1 goto fail_bundle
 echo.
 echo       Privacy check (messages must NOT be readable by the public)...
 call node scripts\privacy-check.mjs
@@ -191,6 +194,10 @@ goto stop
 echo.
 echo [X] The privacy check failed, so I did NOT publish. Run 2-supabase.bat again
 echo     ^(it re-applies the security rules^), then run this file again.
+goto stop
+:fail_bundle
+echo.
+echo [X] STOPPED: a secret key was found in the browser files, so I did NOT publish.
 goto stop
 :fail_secrets
 echo.

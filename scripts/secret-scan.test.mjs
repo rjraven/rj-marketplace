@@ -24,6 +24,26 @@ describe("secret scan: text", () => {
     expect(scanText("a.txt", "gh" + "p_" + seg(36))).not.toHaveLength(0);
   });
 
+  it("finds Stripe secret keys, restricted keys and webhook secrets", () => {
+    expect(scanText("a.ts", "s" + "k_test_" + seg(30))[0].kind).toMatch(/Stripe secret/);
+    expect(scanText("a.ts", "s" + "k_live_" + seg(30))[0].kind).toMatch(/Stripe secret/);
+    expect(scanText("a.ts", "r" + "k_live_" + seg(30))[0].kind).toMatch(/Stripe secret/);
+    expect(scanText("a.ts", "wh" + "sec_" + seg(32))[0].kind).toMatch(/webhook/);
+    expect(scanText(".env.example", "STRIPE_SECRET" + "_KEY=" + seg(30))).not.toHaveLength(0);
+    expect(scanText(".env.example", "SUPABASE_SERVICE_ROLE" + "_KEY=" + seg(30))).not.toHaveLength(0);
+  });
+
+  it("does not flag empty example values or code that only checks prefixes", () => {
+    expect(scanText(".env.example", "STRIPE_SECRET_KEY=\nSTRIPE_WEBHOOK_SECRET=\nSUPABASE_SERVICE_ROLE_KEY=")).toHaveLength(0);
+    expect(scanText("a.ts", 'if (key.startsWith("sk' + '_test_")) ok();')).toHaveLength(0);
+  });
+
+  it("names a Supabase service_role JWT", () => {
+    const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+    const jwt = [b64({ alg: "HS256", typ: "JWT" }), b64({ iss: "supabase", role: "service" + "_role", ref: "abcdefghij" }), seg(30)].join(".");
+    expect(scanText("a.ts", jwt)[0].kind).toMatch(/service_role/);
+  });
+
   it("finds a Resend API key", () => {
     expect(scanText("a.ts", "r" + "e_" + "Ab12Cd34_" + seg(24))[0].kind).toMatch(/Resend/);
     expect(scanText(".env.example", "RESEND" + "_API_KEY=" + seg(30))).not.toHaveLength(0);

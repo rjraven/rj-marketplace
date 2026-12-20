@@ -13,9 +13,11 @@ export type Listing = {
   image_url: string | null;
   location: string | null;
   created_at: string;
+  status: "available" | "sold";
+  sold_at: string | null;
 };
 
-const COLUMNS = "id,title,description,price,category,seller_email,image_url,location,created_at";
+const COLUMNS = "id,title,description,price,category,seller_email,image_url,location,created_at,status,sold_at";
 
 export type LoadResult<T> = { data: T; error: null } | { data: null; error: string };
 
