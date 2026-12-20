@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   RJ's Marketplace — Facebook Marketplace look (2024+ Facebook colors)
+   ------------------------------------------------------------------ */
+:root {
+  --radius: 0.5rem;
+
+  --fb-blue: #0866ff;
+  --fb-blue-hover: #0759e0;
+  --fb-blue-text: #0064d1;
+  --fb-blue-soft: #ebf5ff;
+  --fb-blue-soft-hover: #dbeafe;
+  --fb-bg: #f0f2f5;
+  --fb-hover: #f2f2f2;
+  --fb-text: #050505;
+  --fb-text-2: #65676b;
+  --fb-divider: #ced0d4;
+  --fb-green: #31a24c;
+
+  /* shadcn tokens */
+  --background: #ffffff;
+  --foreground: var(--fb-text);
+  --card: #ffffff;
+  --card-foreground: var(--fb-text);
+  --primary: var(--fb-blue);
+  --primary-foreground: #ffffff;
+  --secondary: #e4e6eb;
+  --secondary-foreground: var(--fb-text);
+  --muted: var(--fb-bg);
+  --muted-foreground: var(--fb-text-2);
+  --accent: var(--fb-hover);
+  --accent-foreground: var(--fb-text);
+  --destructive: #e41e3f;
+  --border: #dadde1;
+  --input: #ccd0d5;
+  --ring: var(--fb-blue);
+}
+
+@theme inline {
+  --font-sans: "Segoe UI Historic", "Segoe UI", Helvetica, Arial, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-fb-blue: var(--fb-blue);
+  --color-fb-blue-hover: var(--fb-blue-hover);
+  --color-fb-blue-text: var(--fb-blue-text);
+  --color-fb-blue-soft: var(--fb-blue-soft);
+  --color-fb-blue-soft-hover: var(--fb-blue-soft-hover);
+  --color-fb-bg: var(--fb-bg);
+  --color-fb-hover: var(--fb-hover);
+  --color-fb-text: var(--fb-text);
+  --color-fb-text-2: var(--fb-text-2);
+  --color-fb-divider: var(--fb-divider);
+  --color-fb-green: var(--fb-green);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-white text-fb-text font-sans antialiased;
+    font-size: 15px;
+    line-height: 1.34;
+  }
+}
+
+/* Thin scrollbar for the side panel; hidden scrollbar for the phone category tabs. */
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #bcc0c4 transparent;
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility focus-ring {
+  outline: none;
+  &:focus-visible {
+    outline: 2px solid var(--fb-blue);
+    outline-offset: 2px;
+  }
+}
